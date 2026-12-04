@@ -545,7 +545,14 @@
             <div id="admin-dynamic-view" class="hide w-full bg-white rounded-xl shadow-sm border border-gray-100 p-6 animate-fade-in">
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                     <h2 id="adminViewTitle" class="text-2xl font-bold text-gray-800 font-semibold">Title</h2>
-                    <button id="adminBtnAdd" class="btn-green px-4 py-2 rounded-lg text-sm font-medium hide"><i class="ph ph-plus mr-1"></i> Add New</button>
+                    <div class="flex items-center gap-2">
+                        <button id="adminBtnPrint" onclick="printAdminTable()" class="px-4 py-2 bg-gray-700 hover:bg-gray-800 text-white rounded-lg text-sm font-medium hide flex items-center gap-1.5 transition">
+                            <i class="ph ph-printer text-base"></i> Print Table
+                        </button>
+                        <button id="adminBtnAdd" class="btn-green px-4 py-2 rounded-lg text-sm font-medium hide">
+                            <i class="ph ph-plus mr-1"></i> Add New
+                        </button>
+                    </div>
                 </div>
                 <div id="adminCustomControls" class="mb-4 hide flex flex-wrap gap-4 items-end bg-gray-50 p-4 rounded-lg"></div>
                 <div class="overflow-x-auto">
@@ -1862,10 +1869,19 @@
             const thead = document.getElementById('adminTableHead');
             const tbody = document.getElementById('adminTableBody');
             const btnAdd = document.getElementById('adminBtnAdd');
+            const btnPrint = document.getElementById('adminBtnPrint');
             const customCtrl = document.getElementById('adminCustomControls');
             
             btnAdd.classList.add('hide');
             btnAdd.onclick = null;
+            
+            // Show Print button only on the Analyse Work tab
+            if (type === 'analyseWork') {
+                btnPrint.classList.remove('hide');
+            } else {
+                btnPrint.classList.add('hide');
+            }
+
             customCtrl.classList.add('hide'); customCtrl.innerHTML = '';
             thead.innerHTML = ''; tbody.innerHTML = '';
 
@@ -2158,6 +2174,160 @@
             hideLoader();
         }
 
+        function printAdminTable() {
+            const titleText = document.getElementById('adminViewTitle').innerText || 'Report';
+            const theadHtml = document.getElementById('adminTableHead').innerHTML;
+            const tbodyHtml = document.getElementById('adminTableBody').innerHTML;
+        
+            // Prevent printing if the table hasn't been generated yet
+            if (!tbodyHtml.trim()) {
+                Swal.fire('No Data', 'Please generate the table first before printing.', 'info');
+                return;
+            }
+        
+            // Automatically detect selected class from the dropdown (if present)
+            const classSelect = document.querySelector('#adminCustomControls select');
+            const selectedClass = classSelect && classSelect.value ? ` - Class ${classSelect.value}` : '';
+            const printDate = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        
+            // Open a new tab for the print preview
+            const printWindow = window.open('', '_blank');
+            if (!printWindow) {
+                Swal.fire('Popup Blocked', 'Please allow popups for this site to open the print window.', 'warning');
+                return;
+            }
+        
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html lang="en">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>${titleText}${selectedClass}</title>
+                    <style>
+                        /* Force Landscape Orientation & Folder Margins */
+                        @page {
+                            size: A4 landscape;
+                            margin: 10mm;
+                        }
+        
+                        body {
+                            font-family: 'Segoe UI', Arial, sans-serif;
+                            color: #1f2937;
+                            margin: 0;
+                            padding: 0;
+                            -webkit-print-color-adjust: exact !important;
+                            print-color-adjust: exact !important;
+                        }
+        
+                        .print-header {
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: baseline;
+                            border-bottom: 2px solid #059669;
+                            padding-bottom: 6px;
+                            margin-bottom: 12px;
+                        }
+        
+                        .print-header h1 {
+                            font-size: 16px;
+                            margin: 0;
+                            color: #065f46;
+                        }
+        
+                        .print-meta {
+                            font-size: 10px;
+                            color: #4b5563;
+                        }
+        
+                        /* Fit Table to 100% Page Width */
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            table-layout: fixed;
+                        }
+        
+                        thead {
+                            display: table-header-group; /* Repeat headers if table spans multiple pages */
+                        }
+        
+                        tr {
+                            page-break-inside: avoid; /* Prevent rows from splitting across pages */
+                        }
+        
+                        th, td {
+                            border: 1px solid #cbd5e1;
+                            padding: 4px 3px;
+                            text-align: center;
+                            vertical-align: middle;
+                            white-space: normal !important; /* Override Tailwind whitespace-nowrap */
+                            word-wrap: break-word;
+                            overflow-wrap: break-word;
+                        }
+        
+                        /* Wrap Long Topic Headers Cleanly */
+                        th {
+                            background-color: #f1f5f9 !important;
+                            color: #334155;
+                            font-size: 8.5px;
+                            font-weight: 700;
+                            line-height: 1.25;
+                            text-transform: uppercase;
+                        }
+        
+                        /* Give the Student Name column slightly more width */
+                        th:first-child, td:first-child {
+                            width: 15%;
+                            text-align: left;
+                            padding-left: 6px;
+                            font-weight: 600;
+                        }
+        
+                        td {
+                            font-size: 8.5px;
+                            line-height: 1.2;
+                        }
+        
+                        /* Preserve Badge Styling for Graded / Not Submitted */
+                        td span, td div {
+                            display: inline-block;
+                            padding: 2px 4px;
+                            border-radius: 4px;
+                            font-size: 7.5px;
+                            font-weight: 700;
+                            white-space: normal !important;
+                        }
+        
+                        /* Common Tailwind Badge Color Fallbacks */
+                        .bg-emerald-100, .bg-green-100 { background-color: #d1fae5 !important; }
+                        .text-emerald-700, .text-emerald-800, .text-green-700 { color: #047857 !important; }
+                        .bg-red-100, .bg-rose-100 { background-color: #fee2e2 !important; }
+                        .text-red-600, .text-red-700, .text-rose-600 { color: #b91c1c !important; }
+                        .bg-amber-100, .bg-yellow-100 { background-color: #fef3c7 !important; }
+                        .text-amber-700, .text-yellow-700 { color: #b45309 !important; }
+                    </style>
+                </head>
+                <body>
+                    <div class="print-header">
+                        <h1>${titleText}${selectedClass}</h1>
+                        <span class="print-meta">Printed on: ${printDate}</span>
+                    </div>
+                    <table>
+                        <thead>${theadHtml}</thead>
+                        <tbody>${tbodyHtml}</tbody>
+                    </table>
+                </body>
+                </html>
+            `);
+        
+            printWindow.document.close();
+            printWindow.focus();
+        
+            // Small delay ensures styles are rendered before the print dialog opens
+            setTimeout(() => {
+                printWindow.print();
+            }, 300);
+        }
+        
         // Helper function to render orders directly into the main table body
         async function loadAdminOrdersWithNames(tbody) {
             try {
