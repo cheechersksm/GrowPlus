@@ -2178,7 +2178,22 @@
             const titleText = document.getElementById('adminViewTitle').innerText || 'Report';
             const theadHtml = document.getElementById('adminTableHead').innerHTML;
             const tbodyHtml = document.getElementById('adminTableBody').innerHTML;
-        
+
+            // Split the merged last-row cell so the label sits in Column 2
+            const tempTbody = document.createElement('tbody');
+            tempTbody.innerHTML = tbodyHtml;
+            
+            const lastRow = tempTbody.querySelector('tr:last-child');
+            if (lastRow) {
+                const mergedCell = lastRow.querySelector('td[colspan="2"]');
+                if (mergedCell) {
+                    mergedCell.removeAttribute('colspan');
+                    const emptyNoCell = document.createElement('td');
+                    lastRow.insertBefore(emptyNoCell, mergedCell);
+                }
+            }
+            const finalTbodyHtml = tempTbody.innerHTML;
+            
             // Prevent printing if the table hasn't been generated yet
             if (!tbodyHtml.trim()) {
                 Swal.fire('No Data', 'Please generate the table first before printing.', 'info');
@@ -2274,9 +2289,16 @@
                             text-transform: uppercase;
                         }
         
-                        /* Give the Student Name column slightly more width */
-                        th:first-child, td:first-child {
-                            width: 15%;
+                        /* Column 1: NO. (narrow & centered) */
+                        th:nth-child(1), td:nth-child(1) {
+                            width: 3.5%;
+                            text-align: center;
+                            padding: 4px 2px;
+                        }
+                        
+                        /* Column 2: STUDENT NAME (wider & left-aligned) */
+                        th:nth-child(2), td:nth-child(2) {
+                            width: 16%;
                             text-align: left;
                             padding-left: 6px;
                             font-weight: 600;
@@ -2313,7 +2335,7 @@
                     </div>
                     <table>
                         <thead>${theadHtml}</thead>
-                        <tbody>${tbodyHtml}</tbody>
+                        <tbody>${finalTbodyHtml}</tbody>
                     </table>
                 </body>
                 </html>
