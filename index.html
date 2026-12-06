@@ -21,15 +21,16 @@
         .btn-green:hover { background-color: #059669; }
         #view-login { background-image: linear-gradient(rgba(240, 253, 244, 0.25), rgba(6, 95, 70, 0.45)), url('https://i.imgur.com/zX5CkzC.jpg'); background-size: cover; background-position: center; }
         
-        //For image slider
+        /* For image slider */
         .embedded-slider {
           position: relative;
           width: 100%;          /* Adapts to parent column/container width */
           max-width: 500px;     /* Set maximum width for the slider */
-          aspect-ratio: 1 / 1;        /* Adjust height as needed */
-          margin: 20px auto;    /* Centers slider inside the section */
+          aspect-ratio: 1 / 1;  /* Adjust height as needed */
+          margin: 0 auto 20px auto; /* Centers slider and aligns top with right panel */
           overflow: hidden;
-          border-radius: 8px;
+          border-radius: 1rem;  /* Matches your glass-panel rounded corners */
+          box-shadow: 0 4px 10px -1px rgba(0, 0, 0, 0.08);
         }
 
       .slider-track {
