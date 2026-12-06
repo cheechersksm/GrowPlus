@@ -12,6 +12,7 @@
     <script src="https://unpkg.com/sweetalert2@11"></script>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
         body { font-family: 'Poppins', sans-serif; background-color: #f0fdf4; color: #166534; }
         .hide { display: none !important; }
@@ -119,6 +120,13 @@
                 </div>
                 <button type="submit" class="btn-green w-full py-3 rounded-lg font-semibold mt-4 shadow-md">Sign In</button>
             </form>
+
+            <div class="relative flex py-4 items-center">
+                <div class="flex-grow border-t border-gray-300"></div>
+                <span class="flex-shrink mx-3 text-gray-400 text-xs font-medium uppercase">Or</span>
+                <div class="flex-grow border-t border-gray-300"></div>
+            </div>
+            <div id="googleBtnContainer" class="flex justify-center w-full"></div>
             
             <div class="mt-8 pt-6 border-t border-gray-200">
                 <p class="text-sm text-gray-500 mb-3">For Parents & Guardians</p>
@@ -180,7 +188,8 @@
     <script>
     // ==================== CONFIGURATION ==================== 
     const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzfp-OzLRI-zaQkoJptqtyEFKkmYvCGXiXvOvZawnGSEGvMnzkSc2_NFzL8i1-4Zkky/exec";
-
+    const GOOGLE_CLIENT_ID = "604900331069-nsov6ea3abdhuh6r2cphcu9to8lj4m4o.apps.googleusercontent.com";
+        
     // ==================== API BRIDGE ====================
     const api = {
         run: async function(functionName, ...args) {
@@ -206,8 +215,28 @@
     // ==================== INITIALIZATION ====================
     window.onload = function() { 
         loadAnnouncements(); 
+        initGoogleSignIn();
     };
 
+    function initGoogleSignIn() {
+        if (typeof google !== 'undefined' && google.accounts) {
+            google.accounts.id.initialize({
+                client_id: GOOGLE_CLIENT_ID,
+                callback: handleGoogleLogin
+            });
+            google.accounts.id.renderButton(
+                document.getElementById("googleBtnContainer"),
+                { 
+                    theme: "outline", 
+                    size: "large", 
+                    text: "continue_with", 
+                    shape: "rectangular",
+                    width: 320
+                }
+            );
+        }
+    }
+        
     function switchView(id) {
         document.getElementById('view-login').classList.add('hide');
         document.getElementById('view-parent').classList.add('hide');
@@ -241,6 +270,25 @@
             Swal.fire('Error', `Connection failed: ${actualError}`, 'error');
         }
     });
+
+    async function handleGoogleLogin(response) {
+        document.getElementById('loader').classList.remove('hide');
+        try {
+            const res = await api.run('loginWithGoogle', response.credential);
+            if (res.success) {
+                localStorage.setItem('loggedInUserEmail', res.user.Email);
+                await api.run('logStudentActivity', res.user.Email, 'Login', 'Using Google Sign-In on GitHub', 0)
+                    .catch(err => console.error("Activity logging failed in background:", err));
+                window.top.location.href = "Portal.html";
+            } else {
+                document.getElementById('loader').classList.add('hide');
+                Swal.fire('Login Error', res.message, 'error');
+            }
+        } catch (err) {
+            document.getElementById('loader').classList.add('hide');
+            Swal.fire('Error', `Google Sign-In failed: ${err.message}`, 'error');
+        }
+    }
         
     // ==================== ANNOUNCEMENTS ====================
     async function loadAnnouncements() {
