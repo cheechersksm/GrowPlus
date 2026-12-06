@@ -126,7 +126,7 @@
                 <span class="flex-shrink mx-3 text-gray-400 text-xs font-medium uppercase">Or</span>
                 <div class="flex-grow border-t border-gray-300"></div>
             </div>
-            <div id="googleBtnContainer" class="flex justify-center w-full"></div>
+            <div id="googleBtnContainer" class="w-full overflow-hidden rounded-lg"></div>
             
             <div class="mt-8 pt-6 border-t border-gray-200">
                 <p class="text-sm text-gray-500 mb-3">For Parents & Guardians</p>
@@ -231,7 +231,7 @@
                     size: "large", 
                     text: "continue_with", 
                     shape: "rectangular",
-                    width: 500
+                    width: document.querySelector('#loginEmail').offsetWidth
                 }
             );
         }
